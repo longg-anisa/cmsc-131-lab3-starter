@@ -194,5 +194,5 @@ did about it.
 - 
 
 ### Quirks
-
+- in `fmt.asm`, `int_to_dec` treats its argument as unsigned. A negative n prints as a large positive number (e.g. -1 -> "4294967295") because `div` is unsigned. The driver only passes line numbers and counts, which are never negative, and the spec forbids a sign, so the group left it as is.
 - 
