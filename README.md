@@ -194,5 +194,5 @@ did about it.
 - 
 
 ### Quirks
-- in `fmt.asm`, `int_to_dec` treats its argument as unsigned. A negative n prints as a large positive number (e.g. -1 -> "4294967295") because `div` is unsigned. The driver only passes line numbers and counts, which are never negative, and the spec forbids a sign, so the group left it as is.
-- 
+- In `fmt.asm`, `int_to_dec` treats its argument as unsigned. A negative n prints as a large positive number (e.g. -1 -> "4294967295") because `div` is unsigned. The driver only passes line numbers and counts, which are never negative, and the spec forbids a sign, so the group left it as is.
+- In `match.asm`, the bounds for `line_matches` is `linelen - patlen` which can give a negative difference if `patlen` is greater than `linelen`, and this can be an enormous positive when treated unsigned. The conditional jump used is `jl`, and `js` can be an alternative recommendation that jumps to the condition automatically when the output's top bit or SF flag is 1 (signed integers). However, the group maintained the `jl`, as it remains correct even when the overflow for large lengths extends beyond 32-bit, which the `js` cannot check. 
