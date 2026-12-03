@@ -1,4 +1,5 @@
 <!--no-pdf-->
+
 # CMSC 131 Lab 3 Starter
 
 [![lab3-checks](https://github.com/longg-anisa/cmsc-131-lab3-starter/actions/workflows/test.yml/badge.svg)](https://github.com/longg-anisa/cmsc-131-lab3-starter/actions/workflows/test.yml)
@@ -84,17 +85,18 @@ Keep each part short. Update it when the plan changes.
 The five flags and what each one does. What the oracle is, and what
 agreement with it means for a line that matches inside a longer word.
 
-| Flags | Behavior |
-| --- | --- |
-| `-n` | Prefix each printed line with its 1-based line number and a `:`. |
-| `-c` | Print only the count of matched lines (non-matching lines if paired with `-v`).  Overrides all line output, so `-n -c` prints just the count. |
-| `-v` | Print the lines that do not match. |
-| `-i` | Match ignoring case, so uppercase and lowercase are treated as equal when comparing. Folding happens in registers, so the original line is printed. |
-| `-w` | Match only whole words. A match counts only if the characters right before and after it are not letters, digits, or `_` (or if there is no character there, such as at the start or end of a line). A failed check does not stop the search, which continues to the next position in the line. |
+| Flags | Behavior                                                                                                                                                                                                                                                                                       |
+| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-n`  | Prefix each printed line with its 1-based line number and a `:`.                                                                                                                                                                                                                               |
+| `-c`  | Print only the count of matched lines (non-matching lines if paired with `-v`). Overrides all line output, so `-n -c` prints just the count.                                                                                                                                                   |
+| `-v`  | Print the lines that do not match.                                                                                                                                                                                                                                                             |
+| `-i`  | Match ignoring case, so uppercase and lowercase are treated as equal when comparing. Folding happens in registers, so the original line is printed.                                                                                                                                            |
+| `-w`  | Match only whole words. A match counts only if the characters right before and after it are not letters, digits, or `_` (or if there is no character there, such as at the start or end of a line). A failed check does not stop the search, which continues to the next position in the line. |
 
-**Oracle** 
+**Oracle**
+
 - a trusted reference program whose output defines what “correct” means, so a tool is tested by comparing against it rather than against expectation. Here, it’s `grep`, run as `LC_ALL=C grep -F`.
-	- `LC_ALL=C` keeps case folding identical on every machine, and `-F` makes the pattern a fixed string
+  - `LC_ALL=C` keeps case folding identical on every machine, and `-F` makes the pattern a fixed string
 - `rengrep` must produce byte-identical output for the same arguments.
 - Agreement means a line like `concatenate` is printed for pattern `cat`, because the pattern is a literal substring. Only `-w` excludes it.
 
@@ -104,7 +106,8 @@ How the four routines split the work. How the line index is built from
 one buffer, how the flag table dispatches, and which registers each
 routine uses.
 
-__Routine Implementations (C boundary in `driver.c`):__
+**Routine Implementations (C boundary in `driver.c`):**
+
 ```
 // lines.asm
 int PRE_CDECL index_lines(char *buf, int len, struct line *out, int max) POST_CDECL;
@@ -119,9 +122,10 @@ int PRE_CDECL int_to_dec(int n, char *out) POST_CDECL;
 // args.asm
 int PRE_CDECL parse_args(int argc, char **argv, struct args *out) POST_CDECL;
 ```
+
 <br>
 
-__How the four routines split the work__
+**How the four routines split the work**
 | File | Routine | Purpose |
 |---|---|---|
 | `args.asm` | `parse_args` | First to be built. Parses the command line `argv` to a flag set, pattern, and a file name. Returns `0` on success, `-1` on a usage error when the pattern or path is missing or a third positional appears, and the unknown flag character as a positive int when a flag isn’t in the table. Fills the `struct args`, and the C driver uses `path` in `read_file` to get the `buf` passed to `index_lines`. |
@@ -130,31 +134,31 @@ __How the four routines split the work__
 | `fmt.asm` | `int_to_dec` | Write the decimal text of n into out. Return the byte count. No leading zeros (except n == 0, which is “0” as is), no sign, no terminator. |
 <br>
 
-__How the line index is built from one buffer__ <br>
+**How the line index is built from one buffer** <br>
 `index_lines` fills the `struct line` with a list of {offset, length} pairs, one per line, in file order, that points into the original buffer. The buffer is never copied or modified, so `driver.c` can print any line from `buf + offset` for `length` bytes. A line’s length excludes its trailing newline, the last line still counts when the file has no trailing newline, and an empty file has zero lines.
 <br><br>
 
-__How the flag table dispatches__ <br>
+**How the flag table dispatches** <br>
 `parse_args` turns flag characters into bits, and the driver acts on these bits.
 
 `flag_chars db 'n','c','v','i','w'` is stored in bit order, so a character’s position in the table is its bit number:
 
 | Char | Table Index | `ecx` after `i` is hit | Bit Set in Flags |
-|---|---|---|---|
-| n | 0 | 4 | 1 |
-| c | 1 | 3 | 2 |
-| v | 2 | 2 | 4 |
-| i | 3 | 1 | 8 |
-| w | 4 | 0 | 16 |
+| ---- | ----------- | ---------------------- | ---------------- |
+| n    | 0           | 4                      | 1                |
+| c    | 1           | 3                      | 2                |
+| v    | 2           | 2                      | 4                |
+| i    | 3           | 1                      | 8                |
+| w    | 4           | 0                      | 16               |
 
-For each token found in the command line, if `parse_args` recognizes it as a flag group, it loops over each byte after the dash, loading it into `al`. It sets `edi = table` and `ecx = table length`. Then `repne scasb` scans the table, compares `al` with `[edi]`, advances `edi`, and decrements `ecx` until they match or `ecx` hits `0`. If there is no match, the character is an unknown flag, and `parse_args` returns it as a positive int. Otherwise, it reads the index where the flag matches (`4 - ecx` since `ecx` has already been decremented for the matching byte), and `or`s the bit into flags. 
+For each token found in the command line, if `parse_args` recognizes it as a flag group, it loops over each byte after the dash, loading it into `al`. It sets `edi = table` and `ecx = table length`. Then `repne scasb` scans the table, compares `al` with `[edi]`, advances `edi`, and decrements `ecx` until they match or `ecx` hits `0`. If there is no match, the character is an unknown flag, and `parse_args` returns it as a positive int. Otherwise, it reads the index where the flag matches (`4 - ecx` since `ecx` has already been decremented for the matching byte), and `or`s the bit into flags.
 
-The addition of flags changes the flag table in the parser, the flag state, and the driver’s dispatch, two of which are in `driver.c` that cannot be modified. 
+The addition of flags changes the flag table in the parser, the flag state, and the driver’s dispatch, two of which are in `driver.c` that cannot be modified.
 
 `scasb` reads the direction flag the same way `cmpsb` does, so pointers advance at `0` (DF cleared by `cld`) and move backwards at `1` (DF set by `std`). `parse_args` runs `cld` at entry so it never depends on what ran before.
 <br><br>
 
-__Which registers each routine uses__ <br>
+**Which registers each routine uses** <br>
 All four routines follow the same `cdecl` rules as Lab 2, where arguments are on a stack starting at `[ebp+8]` and `eax` returns the value. `eax`, `ecx`, and `edx` are caller-saved registers, so a routine can overwrite them, while callee-saved registers (`ebx`, `esi`, `edi`, and `ebp`) must be preserved. Some routines, such as `parse_args`, use other views of registers (`al`, `ah`, `ax`).
 <br><br>
 
@@ -163,12 +167,12 @@ All four routines follow the same `cdecl` rules as Lab 2, where arguments are on
 One line per week. Name the subsystem each week finishes and the member
 who owns it.
 
-| Week | Goal | Owner |
-|---|---|---|
-| 1 | Complete Design Notes and Subsystem Ownership; Build working prototype (`args.asm`, `lines.asm`). | Carreon, Kaindoy;  Cambel, De Guzman |
-| 2 | Implement `match.asm` and `fmt.asm`. | Carreon, Kaindoy |
-| 3 | Set up additional tests; Document issues and quirks and debugging (if any). | Kaindoy; All members |
-| 4 | Defense | All members |
+| Week | Goal                                                                                              | Owner                               |
+| ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| 1    | Complete Design Notes and Subsystem Ownership; Build working prototype (`args.asm`, `lines.asm`). | Carreon, Kaindoy; Cambel, De Guzman |
+| 2    | Implement `match.asm` and `fmt.asm`.                                                              | Carreon, Kaindoy                    |
+| 3    | Set up additional tests; Document issues and quirks and debugging (if any).                       | Kaindoy; All members                |
+| 4    | Defense                                                                                           | All members                         |
 
 ## Subsystem Ownership
 
@@ -176,10 +180,10 @@ Complete this section before the Week 1 progress report. The manual lists
 the three subsystems. Each member owns one. In a group of four, two members
 share one. The commit history must agree with this table.
 
-| Subsystem | Owner |
-|---|---|
-| Buffering and lines (`lines.asm`) | Cambel |
-| Matching (`match.asm`) | Carreon |
+| Subsystem                                                       | Owner              |
+| --------------------------------------------------------------- | ------------------ |
+| Buffering and lines (`lines.asm`)                               | Cambel             |
+| Matching (`match.asm`)                                          | Carreon            |
 | Formatting and flags (`fmt.asm`, `args.asm`, the tests you add) | De Guzman, Kaindoy |
 
 ## Quirks and Issues
@@ -191,8 +195,10 @@ did about it.
 
 ### Known issues
 
-- 
+-
 
 ### Quirks
+
 - In `fmt.asm`, `int_to_dec` treats its argument as unsigned. A negative n prints as a large positive number (e.g. -1 -> "4294967295") because `div` is unsigned. The driver only passes line numbers and counts, which are never negative, and the spec forbids a sign, so the group left it as is.
-- In `match.asm`, the bounds for `line_matches` is `linelen - patlen` which can give a negative difference if `patlen` is greater than `linelen`, and this can be an enormous positive when treated unsigned. The conditional jump used is `jl`, and `js` can be an alternative recommendation that jumps to the condition automatically when the output's top bit or SF flag is 1 (signed integers). However, the group maintained the `jl`, as it remains correct even when the overflow for large lengths extends beyond 32-bit, which the `js` cannot check. 
+- In `match.asm`, the bounds for `line_matches` is `linelen - patlen` which can give a negative difference if `patlen` is greater than `linelen`, and this can be an enormous positive when treated unsigned. The conditional jump used is `jl`, and `js` can be an alternative recommendation that jumps to the condition automatically when the output's top bit or SF flag is 1 (signed integers). However, the group maintained the `jl`, as it remains correct even when the overflow for large lengths extends beyond 32-bit, which the `js` cannot check.
+- In `lines.asm`, `enter 0,0` reserves no locals, so `start` at `[ebp-4]` sits on the slot `pusha` uses for the saved `eax`. It still works correctly because `start` is last read before `mov [esp+28], eax` overwrites it with the return value.
