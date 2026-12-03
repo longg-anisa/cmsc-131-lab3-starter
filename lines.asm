@@ -83,7 +83,7 @@ _index_lines:
         cmp     eax, edx                        ; if count >= max, out is full
         jae     .done_walk                     
 
-        cmp     byte [esi+ebx], 0x0A            ; if buf[ index] == 0x0A (\n) 
+        cmp     byte [esi+ebx], 0x0A            ; if buf[i] == 0x0A (\n) 
         jne     .skip                          
 
         mov     edx, [ebp-4]                    ; edx = start
@@ -110,13 +110,13 @@ _index_lines:
         cmp     edx, ecx                        ; if start >= len, no more leftover after /n
         jae     .done_walk
         mov     [edi], edx                      ; set offset as new start
-        sub     ecx, edx                        ; length = start - len
+        sub     ecx, edx                        ; length = len - start
         mov     [edi+4], ecx                    ; length stored
-        inc     eax                             ; icnrement entry counter
+        inc     eax                             ; increment entry counter
 
 ; done walking
 .done_walk:
-        mov     [esp + 28], eax                 
+        mov     [esp + 28], eax                 ; saved eax slot
         popa;
         leave
         ret
